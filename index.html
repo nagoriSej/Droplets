@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Droplet — AI Water Impact Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --sky: #c8e6f5;
+      --ocean: #2f7fbd;
+      --deep: #1a4f78;
+      --foam: #eaf6fd;
+      --mist: #f0f9ff;
+      --teal: #3db9c1;
+      --wave: #5ba4cf;
+      --sand: #fdf6ec;
+      --coral: #e07a5f;
+      --text: #1c3a52;
+      --soft: #6a9ab9;
+      --white: #ffffff;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--mist);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      background: linear-gradient(160deg, #0d3d60 0%, #1a6fa8 40%, #3db9c1 80%, #c8e6f5 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='rgba(255,255,255,0.05)' d='M0,224L60,213.3C120,203,240,181,360,181.3C480,181,600,203,720,208C840,213,960,203,1080,181.3C1200,160,1320,128,1380,112L1440,96L1440,320L0,320Z'/%3E%3C/svg%3E") bottom/cover no-repeat;
+    }
+
+    .bubbles {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0; left: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+      animation: rise linear infinite;
+    }
+
+    @keyframes rise {
+      0%   { transform: translateY(110vh) scale(1); opacity: 0.6; }
+      100% { transform: translateY(-20vh) scale(1.3); opacity: 0; }
+    }
+
+    .hero-badge {
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 50px;
+      padding: 0.4rem 1.2rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a8dff0;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 {
+      font-family: 'Lora', serif;
+      font-size: clamp(2.8rem, 7vw, 6rem);
+      font-weight: 600;
+      color: white;
+      line-height: 1.1;
+      margin-bottom: 0.3rem;
+    }
+
+    .hero h1 .drop-emoji { display: inline-block; animation: drip 2.5s ease-in-out infinite; }
+
+    @keyframes drip {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(6px) scale(0.95); }
+    }
+
+    .hero-sub {
+      font-family: 'Lora', serif;
+      font-style: italic;
+      color: #b8dff0;
+      font-size: clamp(1rem, 2.5vw, 1.3rem);
+      margin-bottom: 2rem;
+      max-width: 520px;
+    }
+
+    .hero-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: white;
+      color: var(--deep);
+      border: none;
+      padding: 0.9rem 2.2rem;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 600;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      text-decoration: none;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    }
+
+    .hero-cta:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 40px rgba(0,0,0,0.3);
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255,255,255,0.5);
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+      animation: bounce 2s ease-in-out infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(6px); }
+    }
+
+    .scroll-arrow { font-size: 1.2rem; }
+
+    /* ── MAIN CALC ── */
+    .calculator {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 4rem 1.5rem 6rem;
+    }
+
+    .section-label {
+      text-align: center;
+      color: var(--teal);
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-title {
+      text-align: center;
+      font-family: 'Lora', serif;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      color: var(--deep);
+      margin-bottom: 0.5rem;
+      line-height: 1.2;
+    }
+
+    .section-desc {
+      text-align: center;
+      color: var(--soft);
+      max-width: 520px;
+      margin: 0 auto 3rem;
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      background: white;
+      border-radius: 18px;
+      padding: 0.4rem;
+      gap: 0.3rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 20px rgba(47,127,189,0.1);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border: none;
+      border-radius: 13px;
+      background: transparent;
+      color: var(--soft);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--ocean), var(--teal));
+      color: white;
+      box-shadow: 0 4px 15px rgba(47,127,189,0.35);
+    }
+
+    .tab-btn:not(.active):hover {
+      background: var(--sky);
+      color: var(--deep);
+    }
+
+    .tab-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.25);
+      font-size: 0.7rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-btn:not(.active) .tab-num {
+      background: var(--sky);
+      color: var(--ocean);
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: 2.5rem;
+      box-shadow: 0 6px 30px rgba(47,127,189,0.1);
+      margin-bottom: 1.5rem;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── TOOL GRID ── */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 0.8rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .tool-card {
+      border: 2px solid #e8f4fc;
+      border-radius: 16px;
+      padding: 1rem 0.8rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--foam);
+    }
+
+    .tool-card:hover { border-color: var(--wave); background: #ddf0fb; }
+
+    .tool-card.selected {
+      border-color: var(--ocean);
+      background: linear-gradient(135deg, #e0f2ff, #ccebfc);
+      box-shadow: 0 4px 14px rgba(47,127,189,0.2);
+    }
+
+    .tool-icon { font-size: 2rem; margin-bottom: 0.4rem; }
+
+    .tool-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .tool-wpu {
+      font-size: 0.7rem;
+      color: var(--soft);
+      margin-top: 0.2rem;
+    }
+
+    /* ── INPUTS ── */
+    .field-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--deep);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .field-label .hint {
+      font-weight: 400;
+      color: var(--soft);
+      font-size: 0.8rem;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.2rem;
+    }
+
+    @media (max-width: 540px) { .input-row { grid-template-columns: 1fr; } }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .styled-input {
+      padding: 0.75rem 1rem;
+      border: 2px solid #e0eff9;
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      color: var(--text);
+      background: var(--foam);
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+
+    .styled-input:focus { border-color: var(--ocean); background: white; }
+
+    .styled-select {
+      padding: 0.75rem 1rem;
+      border: 2px solid #e0eff9;
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: var(--foam);
+      outline: none;
+      transition: border-color 0.2s;
+      cursor: pointer;
+    }
+
+    .styled-select:focus { border-color: var(--ocean); }
+
+    .helper-text {
+      font-size: 0.75rem;
+      color: var(--soft);
+    }
+
+    /* ── HOW TO COUNT ── */
+    .howto {
+      background: linear-gradient(135deg, #e8f6fd, #d4eefc);
+      border-radius: 16px;
+      padding: 1.2rem 1.5rem;
+      margin-bottom: 1.5rem;
+      border-left: 4px solid var(--teal);
+    }
+
+    .howto-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--deep);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .howto-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .howto-list li {
+      font-size: 0.82rem;
+      color: var(--text);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      line-height: 1.5;
+    }
+
+    .howto-list li::before {
+      content: '→';
+      color: var(--teal);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* ── CALCULATE BUTTON ── */
+    .calc-btn {
+      width: 100%;
+      padding: 1.1rem;
+      background: linear-gradient(135deg, var(--ocean), var(--teal));
+      border: none;
+      border-radius: 16px;
+      color: white;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+      box-shadow: 0 6px 20px rgba(47,127,189,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .calc-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(47,127,189,0.45);
+    }
+
+    .calc-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ── NAVIGATION NEXT ── */
+    .nav-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 1.2rem;
+    }
+
+    .next-btn {
+      padding: 0.75rem 2rem;
+      background: linear-gradient(135deg, var(--ocean), var(--teal));
+      border: none;
+      border-radius: 50px;
+      color: white;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 15px rgba(47,127,189,0.3);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .next-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(47,127,189,0.4); }
+
+    /* ── RESULTS ── */
+    .result-hero {
+      background: linear-gradient(135deg, #0d3d60, #1a6fa8, #3db9c1);
+      border-radius: 24px;
+      padding: 2.5rem;
+      text-align: center;
+      color: white;
+      margin-bottom: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-hero::after {
+      content: '💧';
+      position: absolute;
+      font-size: 10rem;
+      bottom: -2rem;
+      right: -1rem;
+      opacity: 0.08;
+    }
+
+    .result-hero .result-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #9dd5f0;
+      margin-bottom: 0.4rem;
+    }
+
+    .result-number {
+      font-family: 'Lora', serif;
+      font-size: clamp(2.5rem, 8vw, 4.5rem);
+      font-weight: 600;
+      line-height: 1;
+      margin-bottom: 0.3rem;
+    }
+
+    .result-unit {
+      font-size: 1.1rem;
+      color: #a8dff0;
+    }
+
+    .result-context {
+      font-size: 0.85rem;
+      color: #c8eaf8;
+      margin-top: 0.5rem;
+    }
+
+    /* ── COMPARISONS ── */
+    .comparisons-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .comp-card {
+      background: white;
+      border-radius: 18px;
+      padding: 1.4rem 1.2rem;
+      text-align: center;
+      box-shadow: 0 4px 18px rgba(47,127,189,0.08);
+      border: 1px solid #e0eff9;
+      transition: transform 0.2s;
+    }
+
+    .comp-card:hover { transform: translateY(-3px); }
+
+    .comp-emoji { font-size: 2.2rem; margin-bottom: 0.5rem; }
+
+    .comp-number {
+      font-family: 'Lora', serif;
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: var(--deep);
+      margin-bottom: 0.2rem;
+    }
+
+    .comp-label {
+      font-size: 0.8rem;
+      color: var(--soft);
+      line-height: 1.4;
+    }
+
+    /* ── QUIRKY ── */
+    .quirky-section {
+      background: linear-gradient(135deg, #fff8f0, #fff0e8);
+      border-radius: 24px;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+      border: 2px solid #fde0d0;
+    }
+
+    .quirky-title {
+      font-family: 'Lora', serif;
+      font-size: 1.2rem;
+      color: var(--coral);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .quirky-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 0.8rem;
+    }
+
+    .quirky-card {
+      background: white;
+      border-radius: 14px;
+      padding: 1rem;
+      text-align: center;
+      border: 1px solid #fde0d0;
+    }
+
+    .quirky-emoji { font-size: 1.8rem; margin-bottom: 0.3rem; }
+
+    .quirky-num {
+      font-weight: 700;
+      color: var(--coral);
+      font-size: 1.1rem;
+    }
+
+    .quirky-desc { font-size: 0.75rem; color: var(--soft); margin-top: 0.2rem; line-height: 1.4; }
+
+    /* ── ECO MESSAGE ── */
+    .eco-message {
+      background: linear-gradient(135deg, #e6f9f5, #d0f5ec);
+      border-radius: 18px;
+      padding: 1.5rem 2rem;
+      border-left: 4px solid var(--teal);
+      margin-bottom: 1.5rem;
+    }
+
+    .eco-message h3 {
+      font-family: 'Lora', serif;
+      color: #1a6655;
+      margin-bottom: 0.4rem;
+      font-size: 1.05rem;
+    }
+
+    .eco-message p { font-size: 0.88rem; color: #2a7a68; line-height: 1.6; }
+
+    /* ── SHARE ── */
+    .share-row {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    .share-btn {
+      flex: 1;
+      min-width: 120px;
+      padding: 0.75rem;
+      border: 2px solid #e0eff9;
+      border-radius: 12px;
+      background: white;
+      color: var(--deep);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .share-btn:hover { background: var(--sky); border-color: var(--wave); }
+
+    .reset-btn {
+      padding: 0.75rem 2rem;
+      background: transparent;
+      border: 2px solid var(--ocean);
+      border-radius: 12px;
+      color: var(--ocean);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .reset-btn:hover { background: var(--ocean); color: white; }
+
+    /* ── INFO SECTION ── */
+    .info-section {
+      background: linear-gradient(160deg, #0d3d60, #1a6fa8);
+      padding: 5rem 1.5rem;
+      color: white;
+    }
+
+    .info-inner { max-width: 860px; margin: 0 auto; }
+
+    .info-section .section-label { color: #9dd5f0; }
+    .info-section .section-title { color: white; }
+    .info-section .section-desc { color: #a8d8f0; }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+
+    .stat-card {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+    }
+
+    .stat-number {
+      font-family: 'Lora', serif;
+      font-size: 2.5rem;
+      font-weight: 600;
+      color: #9dd5f0;
+      margin-bottom: 0.3rem;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.65);
+      line-height: 1.4;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: #0a2d46;
+      color: rgba(255,255,255,0.5);
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.8rem;
+      line-height: 1.7;
+    }
+
+    footer a { color: var(--teal); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(120%);
+      background: var(--deep);
+      color: white;
+      padding: 0.8rem 2rem;
+      border-radius: 50px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── VALIDATION ── */
+    .error-msg {
+      color: var(--coral);
+      font-size: 0.78rem;
+      margin-top: 0.3rem;
+      display: none;
+    }
+
+    .error-msg.visible { display: block; }
+
+    /* ── ANIMATE IN ── */
+    .fade-in { opacity: 0; transform: translateY(20px); animation: fadeUp 0.5s forwards; }
+    @keyframes fadeUp { to { opacity: 1; transform: none; } }
+
+    /* ── PROGRESS BAR ── */
+    .progress-bar-wrap {
+      height: 4px;
+      background: #e0eff9;
+      border-radius: 4px;
+      margin-bottom: 2rem;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--ocean), var(--teal));
+      border-radius: 4px;
+      transition: width 0.4s ease;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 600px) {
+      .card { padding: 1.5rem; }
+      .result-hero { padding: 1.8rem 1.3rem; }
+      .comparisons-grid { grid-template-columns: 1fr 1fr; }
+      .quirky-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- BUBBLES BACKGROUND -->
+<div class="bubbles" id="bubbles"></div>
+
+<!-- ══════════════ HERO ══════════════ -->
+<section class="hero">
+  <div class="hero-badge">💧 Environmental Awareness Tool</div>
+  <h1><span class="drop-emoji">💧</span><br>Droplet</h1>
+  <p class="hero-sub">Your AI habit, measured in water. Because every prompt has a footprint.</p>
+  <a class="hero-cta" href="#calculator">
+    Calculate My Impact ↓
+  </a>
+  <div class="scroll-hint">
+    <span class="scroll-arrow">↓</span>
+    scroll to explore
+  </div>
+</section>
+
+<!-- ══════════════ CALCULATOR ══════════════ -->
+<section class="calculator" id="calculator">
+  <p class="section-label">The Calculator</p>
+  <h2 class="section-title">How thirsty is your AI?</h2>
+  <p class="section-desc">Three quick steps to find out how much water your AI usage costs the planet.</p>
+
+  <!-- Progress -->
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progressBar" style="width: 33%"></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="goToTab(1)" id="tabBtn1">
+      <span class="tab-num">1</span> Choose Tool
+    </button>
+    <button class="tab-btn" onclick="goToTab(2)" id="tabBtn2">
+      <span class="tab-num">2</span> Your Usage
+    </button>
+    <button class="tab-btn" onclick="goToTab(3)" id="tabBtn3">
+      <span class="tab-num">3</span> Results
+    </button>
+  </div>
+
+  <!-- ── TAB 1: Tool Selection ── -->
+  <div class="tab-panel active" id="panel1">
+    <div class="card">
+      <div class="field-label">🤖 Which AI tool(s) do you use? <span class="hint">Select one or more</span></div>
+      <div class="tools-grid" id="toolsGrid">
+        <!-- populated by JS -->
+      </div>
+      <div class="error-msg" id="toolError">Please select at least one tool.</div>
+    </div>
+
+    <div class="card" style="padding: 1.5rem 2rem;">
+      <div class="field-label" style="margin-bottom: 0.3rem;">📊 Water per 100 words generated (estimates)</div>
+      <p style="font-size: 0.78rem; color: var(--soft); line-height: 1.6;">
+        These numbers are based on published research and industry estimates. Data centers cool their servers with water; the exact amount varies by facility and location. Inference (generating text) uses more water than browsing websites.
+      </p>
+    </div>
+
+    <div class="nav-row">
+      <button class="next-btn" onclick="nextTab(1)">Continue → Usage</button>
+    </div>
+  </div>
+
+  <!-- ── TAB 2: Usage ── -->
+  <div class="tab-panel" id="panel2">
+    <div class="howto">
+      <div class="howto-title">🔢 How to count your words / chats</div>
+      <ul class="howto-list">
+        <li><strong>ChatGPT:</strong> Go to Settings → Data Controls → Export Data. The exported JSON includes all your messages. Average message ≈ 150–300 words.</li>
+        <li><strong>Claude:</strong> Each response in a long conversation can be 200–600 words. Count your sessions and multiply by average length.</li>
+        <li><strong>Quick estimate:</strong> Light user ≈ 500 words/day · Medium ≈ 2,000 · Heavy ≈ 5,000+</li>
+        <li><strong>Chats vs words:</strong> A single chat session typically generates 800–2,000 words total (both prompts + responses).</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="input-row">
+        <div class="input-group">
+          <label class="field-label">📅 Time period</label>
+          <select class="styled-select" id="timePeriod">
+            <option value="day">Per Day</option>
+            <option value="week" selected>Per Week</option>
+            <option value="month">Per Month</option>
+            <option value="year">Per Year</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label class="field-label">💬 Number of chat sessions</label>
+          <input class="styled-input" type="number" id="chatCount" placeholder="e.g. 10" min="0"/>
+          <span class="helper-text">Leave blank if using word count</span>
+        </div>
+      </div>
+
+      <div style="text-align: center; color: var(--soft); font-size: 0.85rem; margin: 0.5rem 0;">— or —</div>
+
+      <div class="input-row">
+        <div class="input-group">
+          <label class="field-label">📝 Words generated (AI output)</label>
+          <input class="styled-input" type="number" id="wordCount" placeholder="e.g. 5000" min="0"/>
+          <span class="helper-text">Only count AI responses, not your prompts</span>
+        </div>
+        <div class="input-group">
+          <label class="field-label">🖼️ Images generated</label>
+          <input class="styled-input" type="number" id="imageCount" placeholder="e.g. 20" min="0"/>
+          <span class="helper-text">DALL-E, Midjourney, etc.</span>
+        </div>
+      </div>
+
+      <div class="error-msg" id="usageError">Please enter at least one usage value.</div>
+
+      <button class="calc-btn" onclick="calculate()">
+        💧 Calculate My Water Impact
+      </button>
+    </div>
+  </div>
+
+  <!-- ── TAB 3: Results ── -->
+  <div class="tab-panel" id="panel3">
+    <!-- Hero number -->
+    <div class="result-hero" id="resultHero">
+      <p class="result-label">Your AI generated approximately</p>
+      <div class="result-number" id="resultLiters">—</div>
+      <div class="result-unit">liters of water consumed</div>
+      <div class="result-context" id="resultContext"></div>
+    </div>
+
+    <!-- Standard comparisons -->
+    <div class="comparisons-grid" id="comparisonsGrid"></div>
+
+    <!-- Quirky comparisons -->
+    <div class="quirky-section">
+      <div class="quirky-title">🎉 Fun (slightly alarming) comparisons</div>
+      <div class="quirky-grid" id="quirkyGrid"></div>
+    </div>
+
+    <!-- Eco message -->
+    <div class="eco-message" id="ecoMessage"></div>
+
+    <!-- Actions -->
+    <div class="share-row">
+      <button class="share-btn" onclick="copyResult()">📋 Copy Result</button>
+      <button class="share-btn" onclick="shareTwitter()">🐦 Share</button>
+      <button class="reset-btn" onclick="resetAll()">↺ Start Over</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ INFO SECTION ══════════════ -->
+<section class="info-section">
+  <div class="info-inner">
+    <p class="section-label">Why it matters</p>
+    <h2 class="section-title">The hidden cost of AI</h2>
+    <p class="section-desc">
+      Every query you send to an AI is processed in a data center that must be kept cool. That cooling requires an enormous amount of water — water that is often evaporated and cannot be reused.
+    </p>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-number">~0.5L</div>
+        <div class="stat-label">Water per 10–50 ChatGPT questions (Microsoft/OpenAI, 2023)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">~700mL</div>
+        <div class="stat-label">Water consumed to train GPT-3 for every page of text produced</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">185B</div>
+        <div class="stat-label">Liters of water used by data centers globally per year (est.)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">~3x</div>
+        <div class="stat-label">More water-intensive than a Google Search, per AI query</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer>
+  <p>💧 <strong>Droplet</strong> — AI Water Impact Calculator</p>
+  <p style="margin-top: 0.5rem;">
+    Estimates are based on published research including work by University of California, Riverside researchers<br>
+    and data center water usage reports. Numbers are approximations and vary by region and provider.
+  </p>
+  <p style="margin-top: 0.8rem;">
+    Sources: <a href="https://arxiv.org/abs/2304.03271" target="_blank">Li et al. 2023 — Making AI Less "Thirsty"</a> ·
+    <a href="https://github.com/" target="_blank">Open source on GitHub</a>
+  </p>
+  <p style="margin-top: 0.5rem; font-size: 0.72rem; opacity: 0.6;">
+    Built to raise awareness, not to shame. Be curious, not guilty. 🌊
+  </p>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ Copied to clipboard!</div>
+
+<script>
+  // ── DATA ──────────────────────────────────────────────────
+  const TOOLS = [
+    { id: 'chatgpt',    name: 'ChatGPT',    icon: '🤖', wpl: 0.0035,  imgWater: 12,  company: 'OpenAI' },
+    { id: 'claude',     name: 'Claude',     icon: '🌊', wpl: 0.0028,  imgWater: 0,   company: 'Anthropic' },
+    { id: 'gemini',     name: 'Gemini',     icon: '✨', wpl: 0.003,   imgWater: 0,   company: 'Google' },
+    { id: 'copilot',    name: 'Copilot',    icon: '🪁', wpl: 0.0035,  imgWater: 12,  company: 'Microsoft' },
+    { id: 'grok',       name: 'Grok',       icon: '🔮', wpl: 0.003,   imgWater: 0,   company: 'xAI' },
+    { id: 'llama',      name: 'Llama',      icon: '🦙', wpl: 0.002,   imgWater: 0,   company: 'Meta' },
+    { id: 'midjourney', name: 'Midjourney', icon: '🎨', wpl: 0,       imgWater: 18,  company: 'Midjourney' },
+    { id: 'dalle',      name: 'DALL·E',     icon: '🖼️', wpl: 0,       imgWater: 12,  company: 'OpenAI' },
+    { id: 'perplexity', name: 'Perplexity', icon: '🔍', wpl: 0.003,   imgWater: 0,   company: 'Perplexity' },
+    { id: 'other',      name: 'Other AI',   icon: '💡', wpl: 0.003,   imgWater: 8,   company: 'Various' },
+  ];
+
+  // wpl = water (liters) per word of AI output
+  // imgWater = liters per image generated
+
+  const CHAT_AVG_WORDS = 1200; // avg words per full chat session (both sides)
+
+  let selectedTools = new Set();
+
+  // ── BUILD TOOL GRID ──
+  function buildToolGrid() {
+    const grid = document.getElementById('toolsGrid');
+    TOOLS.forEach(t => {
+      const card = document.createElement('div');
+      card.className = 'tool-card';
+      card.id = `tool-${t.id}`;
+      card.innerHTML = `
+        <div class="tool-icon">${t.icon}</div>
+        <div class="tool-name">${t.name}</div>
+        <div class="tool-wpu">${t.wpl > 0 ? (t.wpl * 100).toFixed(2) + 'L / 100 words' : '—'}</div>
+      `;
+      card.addEventListener('click', () => toggleTool(t.id, card));
+      grid.appendChild(card);
+    });
+  }
+
+  function toggleTool(id, el) {
+    if (selectedTools.has(id)) {
+      selectedTools.delete(id);
+      el.classList.remove('selected');
+    } else {
+      selectedTools.add(id);
+      el.classList.add('selected');
+    }
+  }
+
+  // ── TAB NAVIGATION ──
+  function goToTab(n) {
+    [1,2,3].forEach(i => {
+      document.getElementById(`panel${i}`).classList.toggle('active', i === n);
+      document.getElementById(`tabBtn${i}`).classList.toggle('active', i === n);
+    });
+    const pct = n === 1 ? 33 : n === 2 ? 66 : 100;
+    document.getElementById('progressBar').style.width = pct + '%';
+  }
+
+  function nextTab(from) {
+    if (from === 1) {
+      if (selectedTools.size === 0) {
+        document.getElementById('toolError').classList.add('visible');
+        return;
+      }
+      document.getElementById('toolError').classList.remove('visible');
+    }
+    goToTab(from + 1);
+  }
+
+  // ── CALCULATE ──
+  function calculate() {
+    const chats  = parseFloat(document.getElementById('chatCount').value) || 0;
+    const words  = parseFloat(document.getElementById('wordCount').value) || 0;
+    const images = parseFloat(document.getElementById('imageCount').value) || 0;
+    const period = document.getElementById('timePeriod').value;
+
+    if (chats === 0 && words === 0 && images === 0) {
+      document.getElementById('usageError').classList.add('visible');
+      return;
+    }
+    document.getElementById('usageError').classList.remove('visible');
+
+    // Convert to per-year
+    const multiplier = { day: 365, week: 52, month: 12, year: 1 }[period];
+
+    const totalWordsYear  = (words + chats * CHAT_AVG_WORDS) * multiplier;
+    const totalImagesYear = images * multiplier;
+
+    // Average wpl across selected tools
+    const toolArr = TOOLS.filter(t => selectedTools.has(t.id));
+    const avgWpl  = toolArr.reduce((s, t) => s + t.wpl, 0) / toolArr.length;
+    const avgImg  = toolArr.reduce((s, t) => s + t.imgWater, 0) / toolArr.length;
+
+    const textWaterYear  = totalWordsYear * avgWpl;
+    const imageWaterYear = totalImagesYear * avgImg;
+    const totalLitersYear = textWaterYear + imageWaterYear;
+
+    // Scale back to chosen period
+    const totalLiters = totalLitersYear / multiplier;
+    const periodLabel = { day: 'day', week: 'week', month: 'month', year: 'year' }[period];
+
+    showResults(totalLiters, totalLitersYear, periodLabel, totalWordsYear / multiplier, period);
+  }
+
+  function showResults(liters, litersYear, periodLabel, wordsPerPeriod, period) {
+    goToTab(3);
+
+    // Hero
+    const display = liters >= 1000 ? `${(liters/1000).toFixed(2)} kL` : `${liters.toFixed(2)} L`;
+    document.getElementById('resultLiters').textContent = display;
+    document.getElementById('resultContext').textContent =
+      `≈ ${(wordsPerPeriod).toLocaleString(undefined, {maximumFractionDigits:0})} words generated per ${periodLabel}`;
+
+    // Standard comparisons
+    const comps = [
+      { emoji: '🥤', label: '500mL water bottles',   val: liters / 0.5 },
+      { emoji: '🛁', label: 'Bathtubs (250L each)',   val: liters / 250 },
+      { emoji: '🚌', label: 'School buses (~11,000L)',val: liters / 11000 },
+      { emoji: '🏊', label: 'Olympic pools (2.5M L)', val: liters / 2500000 },
+      { emoji: '☕', label: 'Cups of tea (250mL)',    val: liters / 0.25 },
+      { emoji: '🫧',  label: 'Gallons (US)',           val: liters / 3.785 },
+    ];
+
+    const grid = document.getElementById('comparisonsGrid');
+    grid.innerHTML = '';
+    comps.forEach(c => {
+      const n = c.val;
+      const display = n >= 1000000 ? `${(n/1000000).toFixed(3)}` :
+                      n >= 1000    ? `${(n/1000).toFixed(2)}K`    :
+                      n >= 1       ? `${n.toFixed(2)}`             :
+                                     `${n.toFixed(4)}`;
+      grid.innerHTML += `
+        <div class="comp-card">
+          <div class="comp-emoji">${c.emoji}</div>
+          <div class="comp-number">${display}</div>
+          <div class="comp-label">${c.label}</div>
+        </div>`;
+    });
+
+    // Quirky comparisons
+    const quirky = [
+      { emoji: '🐠',  desc: 'goldfish bowls (18L each)',         val: liters / 18 },
+      { emoji: '🐘',  desc: 'elephant baths (~100L per scrub)',   val: liters / 100 },
+      { emoji: '🦈',  desc: 'baby shark tanks (3,000L)',          val: liters / 3000 },
+      { emoji: '🍕',  desc: 'pizzas worth of dough water (~1L)',  val: liters / 1 },
+      { emoji: '🎃',  desc: 'carved pumpkins filled with water',  val: liters / 8 },
+      { emoji: '🛸',  desc: 'alien water jugs (hypothetical 50L)',val: liters / 50 },
+      { emoji: '🫙',  desc: 'mason jars (0.94L each)',            val: liters / 0.94 },
+      { emoji: '🌧️',  desc: 'minutes of heavy rain on 1m²',      val: liters / 0.5 },
+    ];
+
+    const qgrid = document.getElementById('quirkyGrid');
+    qgrid.innerHTML = '';
+    quirky.forEach(c => {
+      const n = c.val;
+      const display = n >= 1000000 ? `${(n/1000000).toFixed(3)}M` :
+                      n >= 1000    ? `${(n/1000).toFixed(1)}K`     :
+                      n >= 1       ? `${n.toFixed(1)}`              :
+                                     `${n.toFixed(3)}`;
+      qgrid.innerHTML += `
+        <div class="quirky-card">
+          <div class="quirky-emoji">${c.emoji}</div>
+          <div class="quirky-num">${display}</div>
+          <div class="quirky-desc">${c.desc}</div>
+        </div>`;
+    });
+
+    // Eco message
+    const msgs = [
+      { max: 1,     msg: "🌱 Your impact is tiny — like a light drizzle. Still, knowing is the first step!" },
+      { max: 10,    msg: "🌿 Moderate usage. Maybe skip a few casual AI chats and save a few sips for the planet?" },
+      { max: 50,    msg: "💧 Noticeable footprint! Consider batching your AI tasks to use fewer requests." },
+      { max: 200,   msg: "🌊 That's a meaningful amount. Try using AI for higher-value tasks and less for idle browsing." },
+      { max: 1000,  msg: "⚠️ Heavy usage. You're making a real dent. Consider auditing which AI uses are truly necessary." },
+      { max: Infinity, msg: "🚨 Wow. Your AI habits rival a small village's water use. Time for a digital detox?" },
+    ];
+
+    const chosen = msgs.find(m => liters < m.max);
+    document.getElementById('ecoMessage').innerHTML = `
+      <h3>What does this mean?</h3>
+      <p>${chosen.msg}</p>
+      <p style="margin-top: 0.5rem;">That's <strong>${liters.toFixed(2)} liters per ${periodLabel}</strong>, or about <strong>${(litersYear).toFixed(0)} liters per year</strong>. Small changes add up — even reducing AI use by 20% saves significant water at scale.</p>
+    `;
+  }
+
+  // ── SHARE ──
+  function copyResult() {
+    const txt = document.getElementById('resultLiters').textContent;
+    const ctx = document.getElementById('resultContext').textContent;
+    navigator.clipboard.writeText(`My AI usage consumes ${txt} of water ${ctx} — calculated with Droplet 💧`);
+    showToast('✅ Copied to clipboard!');
+  }
+
+  function shareTwitter() {
+    const txt = encodeURIComponent(`My AI usage consumes ${document.getElementById('resultLiters').textContent} of water per period 💧 Calculate yours with Droplet — the AI water impact calculator. #AIEnvironment #ClimateAwareness`);
+    window.open(`https://twitter.com/intent/tweet?text=${txt}`, '_blank');
+  }
+
+  function resetAll() {
+    selectedTools.clear();
+    document.querySelectorAll('.tool-card').forEach(c => c.classList.remove('selected'));
+    ['chatCount','wordCount','imageCount'].forEach(id => document.getElementById(id).value = '');
+    goToTab(1);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ── BUBBLES ──
+  function makeBubbles() {
+    const container = document.getElementById('bubbles');
+    for (let i = 0; i < 18; i++) {
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      const size = Math.random() * 60 + 10;
+      b.style.cssText = `
+        width: ${size}px; height: ${size}px;
+        left: ${Math.random() * 100}%;
+        animation-duration: ${Math.random() * 12 + 8}s;
+        animation-delay: ${Math.random() * 10}s;
+      `;
+      container.appendChild(b);
+    }
+  }
+
+  // ── INIT ──
+  buildToolGrid();
+  makeBubbles();
+</script>
+</body>
+</html>
